@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1d2433">
+<title>Twister spinner</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%23d92b2b' d='M0 0h1v1H0z'/><path fill='%231b62d1' d='M1 0h1v1H1z'/><path fill='%23ffd21f' d='M0 1h1v1H0z'/><path fill='%231c8a3c' d='M1 1h1v1H1z'/></svg>">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    display: flex; flex-direction: column; min-height: 100dvh;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    background: #1d2433; color: #fff; transition: background .15s;
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; font-weight: 800; text-align: center;
+  }
+  #move { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .1em; line-height: 1; }
+  #picture { font-size: min(30vw, 22vh); margin-bottom: .1em; }
+  #part { font-size: min(15vw, 13vh); }
+  #color { font-size: min(23vw, 19vh); }
+  #move.pop { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #move.pop { animation: none; } }
+  button {
+    width: 100%; max-width: 640px; min-height: min(150px, 24vh); margin: 0 auto; border: 0; border-radius: 32px;
+    background: #fff; color: #1d2433; font: inherit; font-size: min(14vw, 64px); cursor: pointer;
+    box-shadow: 0 8px 0 #0004; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  button:active { transform: translateY(6px); box-shadow: 0 2px 0 #0004; }
+  button:focus-visible { outline: 6px solid #1d2433; outline-offset: -14px; }
+</style>
+</head>
+<body>
+<main id="move" aria-live="polite"><div id="part">Ready?</div></main>
+<button id="spin">Spin</button>
+<script>
+const COLORS = [["Red", "#d92b2b", "#fff"], ["Blue", "#1b62d1", "#fff"], ["Yellow", "#ffd21f", "#1d2433"], ["Green", "#1c8a3c", "#fff"]];
+const PARTS = [["Left hand", "✋"], ["Right hand", "✋"], ["Left foot", "🦶"], ["Right foot", "🦶"]];
+const move = document.getElementById("move");
+let last = -1;
+
+function spin() {
+  // Never the same move twice in a row, so a press always changes something.
+  let n;
+  do n = Math.floor(Math.random() * 16); while (n === last);
+  last = n;
+  const [part, picture] = PARTS[n >> 2], [color, back, ink] = COLORS[n & 3];
+  move.innerHTML = `<div id="picture" aria-hidden="true">${picture}</div><div id="part">${part}</div><div id="color">${color}</div>`;
+  document.body.style.background = back;
+  document.body.style.color = ink;
+  document.querySelector("meta[name=theme-color]").content = back;
+  move.classList.remove("pop");
+  void move.offsetWidth;
+  move.classList.add("pop");
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+    const say = new SpeechSynthesisUtterance(`${part}, ${color}`);
+    say.lang = "en-US";
+    say.rate = 0.9;
+    speechSynthesis.speak(say);
+  }
+  stayAwake();
+}
+
+// Keep the phone from going dark between turns, where the browser allows it.
+let lock;
+async function stayAwake() {
+  if (lock && !lock.released) return;
+  try { lock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+
+document.getElementById("spin").addEventListener("click", spin);
+</script>
+</body>
+</html>
